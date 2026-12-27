@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BhallaSearch — Search Anything</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: system-ui, -apple-system, sans-serif;
+      background: #f8fafc;
+      color: #0f172a;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+    .container {
+      width: 100%;
+      max-width: 760px;
+      margin: 0 auto;
+      padding: 48px 20px;
+      flex: 1;
+    }
+    .brand {
+      text-align: center;
+      font-size: 2.2rem;
+      font-weight: 800;
+      letter-spacing: -0.5px;
+      margin-bottom: 8px;
+    }
+    .brand span { color: #2563eb; }
+    .subtitle {
+      text-align: center;
+      color: #475569;
+      margin-bottom: 24px;
+      font-size: 0.98rem;
+    }
+    .search-box {
+      display: flex;
+      gap: 10px;
+      background: #fff;
+      padding: 8px;
+      border-radius: 999px;
+      border: 1px solid #cbd5e1;
+      box-shadow: 0 6px 20px rgba(15, 23, 42, 0.06);
+    }
+    .search-box input {
+      flex: 1;
+      border: none;
+      outline: none;
+      padding: 10px 16px;
+      font-size: 1rem;
+      background: transparent;
+    }
+    .search-box button {
+      border: none;
+      background: #2563eb;
+      color: #fff;
+      padding: 10px 22px;
+      border-radius: 999px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .search-box button:hover { background: #1d4ed8; }
+    .chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      justify-content: center;
+      margin-top: 16px;
+    }
+    .chip {
+      border: 1px solid #cbd5e1;
+      background: #fff;
+      color: #334155;
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 0.85rem;
+      cursor: pointer;
+    }
+    .chip:hover { border-color: #2563eb; color: #2563eb; }
+    .results {
+      margin-top: 32px;
+      display: grid;
+      gap: 14px;
+    }
+    .card {
+      background: #fff;
+      border: 1px solid #e2e8f0;
+      border-radius: 12px;
+      padding: 16px 18px;
+    }
+    .card h3 { font-size: 1.08rem; margin-bottom: 6px; color: #1e3a8a; }
+    .card p { color: #475569; font-size: 0.94rem; line-height: 1.5; }
+    .card a {
+      display: inline-block;
+      margin-top: 8px;
+      color: #2563eb;
+      font-size: 0.88rem;
+      font-weight: 600;
+      text-decoration: none;
+    }
+    .tag {
+      display: inline-block;
+      margin-top: 8px;
+      font-size: 0.78rem;
+      background: #eff6ff;
+      color: #2563eb;
+      padding: 3px 8px;
+      border-radius: 6px;
+    }
+    footer {
+      text-align: center;
+      padding: 18px;
+      font-size: 0.88rem;
+      color: #64748b;
+      border-top: 1px solid #e2e8f0;
+      background: #fff;
+    }
+  </style>
+</head>
+<body>
+  <main class="container">
+    <div class="brand">Bhalla<span>Search</span></div>
+    <p class="subtitle">Local guides + Live Internet search powered by Wikipedia.</p>
+
+    <form class="search-box" id="searchForm">
+      <input id="searchInput" type="text" placeholder="Search anything (Mumbai, Cricket, Excel...)" required />
+      <button type="submit">Search</button>
+    </form>
+
+    <div class="chips" id="chips">
+      <button class="chip" type="button" data-q="excel">Excel</button>
+      <button class="chip" type="button" data-q="typing">Typing</button>
+      <button class="chip" type="button" data-q="mumbai">Mumbai</button>
+      <button class="chip" type="button" data-q="cricket">Cricket</button>
+      <button class="chip" type="button" data-q="seo">SEO</button>
+    </div>
+
+    <section class="results" id="results"></section>
+  </main>
+
+  <footer>
+    Created by <strong>Lakshay Bhalla</strong> · Live Search Experiment
+  </footer>
+
+  <script>
+    const knowledgeBase = [
+      {
+        title: "Excel VLOOKUP vs XLOOKUP",
+        category: "Excel",
+        text: "XLOOKUP left/right dono side se data lookup kar sakta hai aur default missing value handle karta hai."
+      },
+      {
+        title: "Domain Name Kaise Chunein",
+        category: "Domain",
+        text: "Short, easy-to-spell naam rakhein; hyphen aur numbers avoid karein."
+      },
+      {
+        title: "Google Search Mein Site Kaise Aati Hai",
+        category: "SEO",
+        text: "Clean HTML headings, meta description, aur Google Search Console mein sitemap submit karne se indexing hoti hai."
+      },
+      {
+        title: "Hosting & HTTPS Basics",
+        category: "Hosting",
+        text: "Hosting aapki files live rakhti hai aur SSL/HTTPS browser mein secure connection banata hai."
+      },
+      {
+        title: "Touch Typing Speed Tips",
+        category: "Typing",
+        text: "Home row position, daily 15-minute practice, aur speed se zyada accuracy par focus karein."
+      }
+    ];
+
+    const form = document.getElementById("searchForm");
+    const input = document.getElementById("searchInput");
+    const resultsEl = document.getElementById("results");
+    const chipsEl = document.getElementById("chips");
+
+    async function searchWeb(query) {
+      resultsEl.innerHTML = `<div class="card"><p>Searching internet for "${query}"...</p></div>`;
+      try {
+        const url = `https://en.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(query)}`;
+        const res = await fetch(url);
+        if (!res.ok) throw new Error("Not found");
+        const data = await res.json();
+        resultsEl.innerHTML = `
+          <article class="card">
+            <h3>${data.title}</h3>
+            <p>${data.extract || "Is topic ki jankari uplabdh hai."}</p>
+            <span class="tag">Live Web (Wikipedia)</span><br/>
+            <a href="${data.content_urls.desktop.page}" target="_blank">Poora article padhein →</a>
+          </article>
+        `;
+      } catch (err) {
+        resultsEl.innerHTML = `<div class="card"><p>"${query}" ke liye seedha jawab nahi mila. Dusre shabd try karein.</p></div>`;
+      }
+    }
+
+    function renderResults(query) {
+      const q = query.trim().toLowerCase();
+      if (!q) {
+        resultsEl.innerHTML = knowledgeBase
+          .map(
+            item => `
+              <article class="card">
+                <h3>${item.title}</h3>
+                <p>${item.text}</p>
+                <span class="tag">${item.category}</span>
+              </article>
+            `
+          )
+          .join("");
+        return;
+      }
+
+      const matches = knowledgeBase.filter(
+        item =>
+          item.title.toLowerCase().includes(q) ||
+          item.text.toLowerCase().includes(q) ||
+          item.category.toLowerCase().includes(q)
+      );
+
+      if (matches.length) {
+        resultsEl.innerHTML = matches
+          .map(
+            item => `
+              <article class="card">
+                <h3>${item.title}</h3>
+                <p>${item.text}</p>
+                <span class="tag">${item.category}</span>
+              </article>
+            `
+          )
+          .join("");
+      } else {
+        searchWeb(query.trim());
+      }
+    }
+
+    form.addEventListener("submit", (e) => {
+      e.preventDefault();
+      renderResults(input.value);
+    });
+
+    chipsEl.addEventListener("click", (e) => {
+      if (e.target.classList.contains("chip")) {
+        const q = e.target.dataset.q;
+        input.value = q;
+        renderResults(q);
+      }
+    });
+
+    renderResults("");
+  </script>
+</body>
+</html>
